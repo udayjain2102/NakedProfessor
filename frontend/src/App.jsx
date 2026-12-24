@@ -451,7 +451,10 @@ export default function App() {
   const [collegeSearch, setCollegeSearch] = useState("");
   const [selectedSchool, setSelectedSchool] = useState(null);
   const [search, setSearch] = useState("");
-  const [selectedId, setSelectedId] = useState(null);
+  // Read from the link at first render, so opening one directly is not treated as a new pick (which scrolls).
+  const [selectedId, setSelectedId] = useState(
+    professorMatch?.params.id ?? planMatch?.params.id ?? null
+  );
   const [courseTitle, setCourseTitle] = useState("");
   const [syllabus, setSyllabus] = useState("");
   const [materialsNote, setMaterialsNote] = useState("");
@@ -483,7 +486,7 @@ export default function App() {
   const actionTimerRef = useRef(null);
   const transitionTimerRef = useRef(null);
   const prevFlagsRef = useRef({
-    hasProfessor: false,
+    hasProfessor: Boolean(selectedId),
     hasSyllabus: false,
     planReady: false,
   });
