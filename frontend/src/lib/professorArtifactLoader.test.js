@@ -171,6 +171,23 @@ describe("professorArtifactLoader", () => {
     ]);
   });
 
+  it("uses the bundled CSV when the configured remote copy is gone", async () => {
+    vi.stubEnv("VITE_PROFESSOR_ARTIFACT_PATHS", "https://gone.example/professors.csv");
+    const fetchImpl = vi.fn(async (path) => {
+      if (path.startsWith("https://")) throw new TypeError("Failed to fetch");
+      return { ok: true, text: async () => VALID_CSV };
+    });
+
+    const loaded = await loadProfessorArtifact({ nowMs: FIXTURE_NOW, fetchImpl });
+    vi.unstubAllEnvs();
+
+    expect(loaded.professors).toHaveLength(2);
+    expect(fetchImpl.mock.calls.map(([path]) => path)).toEqual([
+      "https://gone.example/professors.csv",
+      "/data/top200_plus_behrend_professors.csv",
+    ]);
+  });
+
   it("merges multiple normalized JSON artifacts", async () => {
     const secondArtifact = {
       ...VALID_ARTIFACT,

@@ -27,13 +27,15 @@
  * @property {NormalizedProfessor[]} professors
  */
 
+const BUNDLED_CSV_PATH = "/data/top200_plus_behrend_professors.csv";
+
 const DEFAULT_ARTIFACT_PATHS = [
   "/data/professors.normalized.v1.json",
   "/data/professors_by_country/canada_professors.normalized.v1.json",
   "/data/professors_by_country/united-kingdom_professors.normalized.v1.json",
   "/data/professors_by_country/australia_professors.normalized.v1.json",
   "/data/professors_by_country/india_professors.normalized.v1.json",
-  "/data/top200_plus_behrend_professors.csv",
+  BUNDLED_CSV_PATH,
   "/data/behrend_professors.normalized.v1.json",
 ];
 
@@ -46,7 +48,8 @@ function resolveArtifactPaths() {
     .map((path) => path.trim())
     .filter(Boolean);
 
-  return paths.length ? paths : DEFAULT_ARTIFACT_PATHS;
+  // The remote copy can disappear, so fall back to the one that ships with the site.
+  return paths.length ? [...paths, BUNDLED_CSV_PATH] : DEFAULT_ARTIFACT_PATHS;
 }
 
 function isPlainObject(value) {
@@ -354,16 +357,14 @@ export async function loadProfessorArtifact(options = {}) {
   const loadedJsonArtifacts = [];
 
   for (const path of artifactPaths) {
+    // CSV is only a fallback, so don't download it once JSON has loaded.
+    if (isCsvPath(path) && loadedJsonArtifacts.length) continue;
     try {
       const response = await fetchImpl(path);
       if (!response.ok) continue;
 
       if (isCsvPath(path)) {
-        const csvText = await readResponseText(response, path);
-        if (loadedJsonArtifacts.length) {
-          continue;
-        }
-        return toCsvArtifactShape(csvText);
+        return toCsvArtifactShape(await readResponseText(response, path));
       }
 
       const payload = JSON.parse(await readResponseText(response, path));
